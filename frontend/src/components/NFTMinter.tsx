@@ -3,7 +3,8 @@ import {
   useCurrentAccount, 
   useSignAndExecuteTransaction,
   useDisconnectWallet,
-  ConnectButton
+  ConnectButton,
+  useSuiClientQuery
 } from '@mysten/dapp-kit';
 import { Transaction } from '@mysten/sui/transactions';
 import { useNetworkVariable } from '../config/network';
@@ -13,6 +14,17 @@ const NFTMinter = () => {
   const packageId = useNetworkVariable('packageId');
   const { mutate: signAndExecute } = useSignAndExecuteTransaction();
   const { mutate: disconnect } = useDisconnectWallet();
+  
+  // Query balance dari wallet
+  const { data: balance } = useSuiClientQuery(
+    'getBalance',
+    {
+      owner: currentAccount?.address || '',
+    },
+    {
+      enabled: !!currentAccount,
+    }
+  );
   
   const [nftData, setNftData] = useState({
     nama: '',
@@ -27,6 +39,22 @@ const NFTMinter = () => {
   const [imageUrl, setImageUrl] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  
+  // Estimasi gas fee minimum untuk minting (dalam MIST, 1 SUI = 1e9 MIST)
+  const MIN_REQUIRED_BALANCE = 10000000; // 0.01 SUI dalam MIST
+  
+  // Check apakah balance cukup
+  const hasEnoughBalance = () => {
+    if (!balance) return false;
+    const balanceAmount = parseInt(balance.totalBalance);
+    return balanceAmount >= MIN_REQUIRED_BALANCE;
+  };
+  
+  // Format balance untuk display (unused for now, but kept for future use)
+  // const formatBalance = (balanceInMist: string) => {
+  //   const balanceInSui = parseInt(balanceInMist) / 1e9;
+  //   return balanceInSui.toFixed(4);
+  // };
 
   // Cleanup preview URL when component unmounts
   useEffect(() => {
@@ -249,7 +277,16 @@ const NFTMinter = () => {
           <h2>🎨 Mint Your NFT</h2>
           <p>Connect your wallet first to start Minting NFTs on Sui blockchain</p>
           <div className="connect-button-center">
-            <ConnectButton />
+            <ConnectButton 
+              connectText="Connect Wallet" 
+              style={{ 
+                width: '100%', 
+                maxWidth: '280px',
+                padding: '12px 24px',
+                fontSize: '16px',
+                borderRadius: '12px'
+              }}
+            />
           </div>
         </div>
       </div>
@@ -265,6 +302,13 @@ const NFTMinter = () => {
           <div className="expanded-panel">
             <div className="expanded-header">
               <h3>🛠️ Image Tools</h3>
+              <button 
+                className="expanded-close-btn"
+                onClick={toggleExpanded}
+                title="Close Panel"
+              >
+                ✕
+              </button>
             </div>
             <div className="expanded-body">
               <div className="tool-section">
@@ -403,12 +447,27 @@ const NFTMinter = () => {
               onChange={(e) => setNftData({ ...nftData, url: e.target.value })}
               placeholder="https://example.com/image.jpg"
             />
+            
+            {/* Balance Error Message */}
+            {currentAccount && balance && !hasEnoughBalance() && (
+              <div className="balance-error">
+                <span className="error-text">Not Enough Balance</span>
+                <a 
+                  href="https://faucet.sui.io/" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="faucet-link"
+                >
+                  Get Faucet
+                </a>
+              </div>
+            )}
           </div>
 
           <button
             className="btn-primary"
             onClick={handleMintNFT}
-            disabled={isLoading || !nftData.nama || !nftData.deskripsi || !nftData.url}
+            disabled={isLoading || !nftData.nama || !nftData.deskripsi || !nftData.url || (balance && !hasEnoughBalance())}
           >
             {isLoading ? 'Minting...' : 'Mint NFT'}
           </button>

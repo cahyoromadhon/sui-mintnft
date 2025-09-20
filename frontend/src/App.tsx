@@ -8,11 +8,24 @@ import './App.css'
 // Inisialisasi QueryClient untuk React Query
 const queryClient = new QueryClient();
 
+// Konfigurasi untuk mobile wallet support
+const walletConfig = {
+  // Aktifkan WalletConnect untuk mobile
+  preferredWallets: [],
+  // Storage key untuk persist wallet selection
+  storageKey: 'sui-wallet-preference',
+};
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <SuiClientProvider networks={networkConfig} defaultNetwork="testnet">
-        <WalletProvider autoConnect>
+        <WalletProvider 
+          autoConnect={true}
+          enableUnsafeBurner={false}
+          storageKey={walletConfig.storageKey}
+          preferredWallets={walletConfig.preferredWallets}
+        >
           <div className="App">
             <NFTMinter />
           </div>
