@@ -2,6 +2,7 @@ import { SuiClientProvider, WalletProvider } from '@mysten/dapp-kit';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { networkConfig } from './config/network';
 import NFTMinter from './components/NFTMinter';
+import MobileDevNotification from './components/MobileDevNotification';
 import '@mysten/dapp-kit/dist/index.css';
 import './App.css'
 
@@ -28,6 +29,7 @@ function App() {
         >
           <div className="App">
             <NFTMinter />
+            <MobileDevNotification />
           </div>
         </WalletProvider>
       </SuiClientProvider>
